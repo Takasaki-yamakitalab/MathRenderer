@@ -560,17 +560,17 @@ int input_hist_manager(std::vector<Token>& tokens, int& cursor, const std::strin
     }
     if (input == "up") {
         hist_cursor++;
-        if (hist_cursor > hist.size()) hist_cursor = hist.size();
+        if (hist_cursor > hist.size()) hist_cursor = (int)hist.size();
         if (hist_cursor != 0) {
             tokens = hist.at(hist.size() - hist_cursor);
-            cursor = tokens.size();
+            cursor = (int)tokens.size();
         }
     }
     if (input == "down") {
         hist_cursor--;
         if (hist_cursor < 0) hist_cursor = 0;
         if (hist_cursor != 0) tokens = hist.at(hist.size() - hist_cursor);
-        cursor = tokens.size();
+        cursor = (int)tokens.size();
     }
     return hist_cursor;
 }
