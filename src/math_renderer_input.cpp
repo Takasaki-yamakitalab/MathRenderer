@@ -519,7 +519,7 @@ int process_input(std::vector<Token>& tokens, int& cursor, const std::string& in
         input_hist_manager(tokens, cursor, input);
         return 1;
     }
-    if (input == "plot") {
+    if (input == "plot" || input == "iplot") {
         return 2;
     }
     if (input == "expand") {
