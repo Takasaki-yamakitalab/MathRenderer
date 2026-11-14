@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.15)
 project(MathRenderer LANGUAGES CXX)
 
-set(CMAKE_CXX_STANDARD 11)
+set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
@@ -13,6 +13,7 @@ endif()
 
 find_package(BitmapTool CONFIG REQUIRED)
 find_package(DotFont CONFIG REQUIRED)
+find_package(CppTools CONFIG REQUIRED)
 
 set(SRC
     src/math_renderer.cpp
@@ -41,6 +42,7 @@ target_link_libraries(${PROJECT_NAME}
     PUBLIC
     BitmapTool::BitmapTool
     DotFont::DotFont
+    CppTools::CppTools
 )
 
 include(GNUInstallDirs)
@@ -66,6 +68,7 @@ file(WRITE ${PROJECT_BINARY_DIR}/${PROJECT_NAME}Config.cmake.in
 include(CMakeFindDependencyMacro)
 find_dependency(BitmapTool CONFIG REQUIRED)
 find_dependency(DotFont CONFIG REQUIRED)
+find_dependency(CppTools CONFIG REQUIRED)
 include(\${CMAKE_CURRENT_LIST_DIR}/${PROJECT_NAME}Targets.cmake)
 check_required_components(${PROJECT_NAME})
     "

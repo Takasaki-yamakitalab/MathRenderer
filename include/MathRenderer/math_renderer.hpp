@@ -5,6 +5,7 @@
 #include <vector>
 #include <BitmapTool/bmp.hpp>
 #include "math_renderer_defines.hpp"
+#include <deque>
 
 namespace math_renderer {
 class LayoutEngine {
@@ -86,7 +87,11 @@ Token make_token(int type, const std::string& name);
 int move_cursor_horizontal(const std::vector<Token>& tokens, int& cursor, int dir);
 int insert_input(std::vector<Token>& tokens, int& cursor, const std::string& input);
 int process_delete_key(std::vector<Token>& tokens, int& cursor);
-int input_hist_manager(std::vector<Token>& tokens, int& cursor, const std::string& input);
+Token read_token(std::istream& is);
+int read_input_hists(const std::string& path, std::deque<std::vector<Token>>& hist);
+void save_token(std::ostream& os, const Token& token);
+int save_input_hists(const std::string& path, const std::deque<std::vector<Token>>& hist);
+int input_hist_manager(std::vector<Token>& tokens, int& cursor, const std::string& input, const std::string& arg = "");
 
 /**
  * @param [out] tokens : vector of input tokens

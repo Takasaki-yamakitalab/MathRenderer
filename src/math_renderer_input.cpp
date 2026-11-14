@@ -1,6 +1,9 @@
 #include "MathRenderer/math_renderer.hpp"
 #include "MathRenderer/math_renderer_defines.hpp"
 #include <deque>
+#include <fstream>
+#include <CppTools/cpp_tools_binary.hpp>
+#include <iostream>
 
 namespace math_renderer {
 Token make_token(int type, const std::string& name, const std::vector<std::string>& letters) {
@@ -509,6 +512,7 @@ int process_input(std::vector<Token>& tokens, int& cursor, const std::string& in
     if (input == "ac") {
         tokens.clear();
         cursor = 0;
+        input_hist_manager(tokens, cursor, "reset");
         return 0;
     }
     if (input == "up" || input == "down") {
@@ -520,35 +524,146 @@ int process_input(std::vector<Token>& tokens, int& cursor, const std::string& in
         return 1;
     }
     if (input == "plot" || input == "iplot") {
+        input_hist_manager(tokens, cursor, "equal");
         return 2;
     }
     if (input == "expand") {
+        input_hist_manager(tokens, cursor, "equal");
         return 3;
     }
     if (input == "factor") {
+        input_hist_manager(tokens, cursor, "equal");
         return 4;
     }
     if (input == "left") {
+        input_hist_manager(tokens, cursor, "reset");
         return move_cursor_horizontal(tokens, cursor, -1);
     }
     if (input == "right") {
+        input_hist_manager(tokens, cursor, "reset");
         return move_cursor_horizontal(tokens, cursor, 1);
     }
     if (input == "del") {
+        input_hist_manager(tokens, cursor, "reset");
         return process_delete_key(tokens, cursor);
     }
+    input_hist_manager(tokens, cursor, "reset");
     return insert_input(tokens, cursor, input);
 }
 
-int input_hist_manager(std::vector<Token>& tokens, int& cursor, const std::string& input) {
+Token read_token(std::istream& is) {
+    Token ret;
+    cpp_tools::readBinary(is, ret.type);
+    size_t math_str_size;
+    cpp_tools::readBinary(is, math_str_size);
+    for (size_t i = 0; i < math_str_size; i++) {
+        char c;
+        cpp_tools::readBinary(is, c);
+        ret.m_math_str += c;
+    }
+    size_t letters_size;
+    cpp_tools::readBinary(is, letters_size);
+    for (size_t i = 0; i < letters_size; i++) {
+        int l;
+        cpp_tools::readBinary(is, l);
+        ret.m_letters.push_back(l);
+    }
+    cpp_tools::readBinary(is, ret.x);
+    cpp_tools::readBinary(is, ret.y);
+    cpp_tools::readBinary(is, ret.scale);
+    cpp_tools::readBinary(is, ret.can_be_pointed);
+    return ret;
+}
+int read_input_hists(const std::string& path, std::deque<std::vector<Token>>& hist) {
+    std::ifstream ifs(path, std::ios::binary);
+    if (!ifs.is_open()) return -1;
+    uint32_t magic, version;
+    cpp_tools::readBinary(ifs, magic);
+    if (magic != 0x68697374) {
+        std::cerr << "Wrong file!" << std::endl;
+        return -1;
+    }
+    cpp_tools::readBinary(ifs, version);
+    if (version != 1) {
+        std::cerr << "Wrong version!" << std::endl;
+        return -1;
+    }
+    size_t hist_num;
+    cpp_tools::readBinary(ifs, hist_num);
+    hist.clear();
+    for (size_t i = 0; i < hist_num; i++) {
+        size_t hist_size;
+        cpp_tools::readBinary(ifs, hist_size);
+        std::vector<Token> tokens;
+        for (size_t j = 0; j < hist_size; j++) {
+            tokens.push_back(read_token(ifs));
+        }
+        hist.push_back(tokens);
+    }
+    return 0;
+}
+void save_token(std::ostream& os, const Token& token) {
+    cpp_tools::writeBinary(os, token.type);
+    cpp_tools::writeBinary(os, token.m_math_str.size());
+    for (char c : token.m_math_str) {
+        cpp_tools::writeBinary(os, c);
+    }
+    cpp_tools::writeBinary(os, token.m_letters.size());
+    for (int l : token.m_letters) {
+        cpp_tools::writeBinary(os, l);
+    }
+    cpp_tools::writeBinary(os, token.x);
+    cpp_tools::writeBinary(os, token.y);
+    cpp_tools::writeBinary(os, token.scale);
+    cpp_tools::writeBinary(os, token.can_be_pointed);
+}
+int save_input_hists(const std::string& path, const std::deque<std::vector<Token>>& hist) {
+    std::ofstream ofs(path, std::ios::binary);
+    if (!ofs.is_open()) return -1;
+    constexpr uint32_t MAGIC = 0x68697374;
+    constexpr uint32_t VERSION = 1;
+    cpp_tools::writeBinary(ofs, MAGIC);
+    cpp_tools::writeBinary(ofs, VERSION);
+    size_t num_hist = hist.size();
+    cpp_tools::writeBinary(ofs, num_hist);
+    for (const auto& h : hist) {
+        cpp_tools::writeBinary(ofs, h.size());
+        for (const auto& t : h) {
+            save_token(ofs, t);
+        }
+    }
+    return 0;
+}
+int input_hist_manager(std::vector<Token>& tokens, int& cursor, const std::string& input, const std::string& arg) {
     static std::deque<std::vector<Token>> hist;
     static int hist_cursor = 0;
     static int hist_max = 100;
+    static std::string path = "";
+    static std::vector<Token> cur_input;
+    static int cur_cursor;
+    if (input == "set_path") {
+        path = arg;
+        hist_cursor = 0;
+        std::deque<std::vector<Token>> ret;
+        if (read_input_hists(path, ret) == 0) hist = ret;
+        return 0;
+    }
+    if (input == "save_hist") {
+        hist_cursor = 0;
+        return save_input_hists(path, hist);
+    }
+    if (input == "read_hist") {
+        hist_cursor = 0;
+        std::deque<std::vector<Token>> ret;
+        if (read_input_hists(path, ret) == 0) hist = ret;
+        return 0;
+    }
+    if (input == "reset") {
+        hist_cursor = 0;
+        return 0;
+    }
     if (input == "set_memsize") {
         hist_max = cursor;
-    }
-    while (hist.size() > hist_max) {
-        hist.pop_front();
         hist_cursor = 0;
     }
     if (input == "equal") {
@@ -558,7 +673,19 @@ int input_hist_manager(std::vector<Token>& tokens, int& cursor, const std::strin
         }
         hist_cursor = 0;
     }
+    while (hist.size() > hist_max) {
+        hist.pop_front();
+        hist_cursor = 0;
+    }
+    if (hist.empty()) {
+        hist_cursor = 0;
+        return 0;
+    }
     if (input == "up") {
+        if (hist_cursor == 0) {
+            cur_input = tokens;
+            cur_cursor = cursor;
+        }
         hist_cursor++;
         if (hist_cursor > hist.size()) hist_cursor = (int)hist.size();
         if (hist_cursor != 0) {
@@ -567,10 +694,20 @@ int input_hist_manager(std::vector<Token>& tokens, int& cursor, const std::strin
         }
     }
     if (input == "down") {
+        if (hist_cursor == 0) {
+            cur_input = tokens;
+            cur_cursor = cursor;
+        }
         hist_cursor--;
         if (hist_cursor < 0) hist_cursor = 0;
-        if (hist_cursor != 0) tokens = hist.at(hist.size() - hist_cursor);
-        cursor = (int)tokens.size();
+        if (hist_cursor != 0) {
+            tokens = hist.at(hist.size() - hist_cursor);
+            cursor = (int)tokens.size();
+        }
+        if (hist_cursor == 0) {
+            tokens = cur_input;
+            cursor = cur_cursor;
+        }
     }
     return hist_cursor;
 }
