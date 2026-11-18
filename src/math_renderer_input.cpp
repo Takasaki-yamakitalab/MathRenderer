@@ -214,7 +214,7 @@ static std::vector<Token> make_tokens_from_input(const std::string& input) {
 
         // agreed values
         if (input == "const_av_g") return {make_token(TK_SYMBOL, "(9.80665)", "g")};
-        if (input == "const_av_1atm") return {make_token(TK_SYMBOL, "(101325)", {"1", " ", "a", "t", "m"})};
+        if (input == "const_av_1atm") return {make_token(TK_SYMBOL, "(101325)", {"1", "a", "t", "m"})};
 
         return {};
     }
