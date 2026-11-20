@@ -46,6 +46,8 @@ enum SPOBJ_TYPE {
 
 constexpr int BASE_W = dot_font::BASE_W;
 constexpr int BASE_H = dot_font::BASE_H;
+constexpr int NORMAL_LETTER_BASE_H = BASE_H - 4;
+constexpr int DESCENDER_LETTER_BASE_H = BASE_H;
 constexpr int NORMAL_SCALE = 2;
 constexpr int SMALL_SCALE = 1;
 constexpr int NORMAL_W = BASE_W * NORMAL_SCALE;
