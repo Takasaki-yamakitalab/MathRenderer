@@ -272,14 +272,13 @@ inline Token make_special_function_head_token(const std::string& input) {
 
 inline std::vector<Token> make_special_function_tokens(const std::string& input) {
     if (input.find("sf_") != 0) return {};
-    if (input == "sf_sqrt" || input == "sf_abs") {
+    if (input == "sf_sqrt" || input == "sf_abs" || input == "sf_up") {
         return {
             make_special_function_head_token(input),
             make_token(TK_OPEN_BRACE, "{", ""),
             make_token(TK_CLOSE_BRACE, "}", "")};
     }
-    if (input == "sf_up" ||
-        input == "sf_down" ||
+    if (input == "sf_down" ||
         input == "sf_frac" ||
         input == "sf_perm" ||
         input == "sf_comb" ||
@@ -317,6 +316,76 @@ inline std::vector<Token> make_special_function_tokens(const std::string& input)
             make_token(TK_CLOSE_BRACE, "}", "")};
     }
     return {};
+}
+
+int find_prev_term_start(const std::vector<Token>& tokens, const int cursor) {
+    if (cursor == 0) return 0;
+    int cur = cursor - 1;
+
+    if (tokens[cur].m_math_str == "+" ||
+        tokens[cur].m_math_str == "-" ||
+        tokens[cur].m_math_str == "*" ||
+        tokens[cur].m_math_str == "/" ||
+        tokens[cur].m_math_str[0] == '@' ||
+        tokens[cur].type == TK_OPEN_PARENTHESES ||
+        tokens[cur].type == TK_OPEN_BRACE ||
+        tokens[cur].type == TK_OPEN_SQUARE) return cursor;
+
+    if (tokens[cur].type == TK_CLOSE_PARENTHESES) {
+        // if the cursor is on ')', then the "(***)" is included in the first argument.
+        int paren = 0;
+        int brace = 0;
+        for (; cur > 0; cur--) {
+            if (tokens[cur].type == TK_CLOSE_PARENTHESES) paren++;
+            if (tokens[cur].type == TK_OPEN_PARENTHESES) paren--;
+            if (tokens[cur].type == TK_CLOSE_BRACE) brace++;
+            if (tokens[cur].type == TK_OPEN_BRACE) brace--;
+            if (paren == 0) break;
+            if (brace == 0 && tokens[cur - 1].type == TK_OPEN_BRACE) break;
+        }
+    }
+    else if (tokens[cur].type == TK_CLOSE_BRACE) {
+        // if the cursor is on '}', then the "\***{***}{***}...{***}" is included in the first argument.
+        int brace = 0;
+        for (; cur > 0; cur--) {
+            if (tokens[cur].type == TK_CLOSE_BRACE) brace++;
+            if (tokens[cur].type == TK_OPEN_BRACE) brace--;
+            if (brace == 0 && tokens[cur].m_math_str.size() > 1 && tokens[cur].m_math_str[0] == '\\') break;
+        }
+    }
+    else if (tokens[cur].type == TK_CLOSE_SQUARE) {
+        // if the cursor is on ']', the the "\***[***][***]...[***]" is included in the first argument.
+        int square = 0;
+        for (; cur > 0; cur--) {
+            if (tokens[cur].type == TK_CLOSE_SQUARE) square++;
+            if (tokens[cur].type == TK_OPEN_SQUARE) square--;
+            if (square == 0 && tokens[cur].m_math_str.size() > 1 && tokens[cur].m_math_str[0] == '\\') break;
+        }
+    }
+    else {
+        for (cur = cursor - 1; cur > 0; cur--) {
+            if (cur == 0 ||
+                tokens[cur - 1].m_math_str == "+" ||
+                tokens[cur - 1].m_math_str == "-" ||
+                tokens[cur - 1].m_math_str == "*" ||
+                tokens[cur - 1].m_math_str == "/" ||
+                tokens[cur - 1].m_math_str[0] == '@' ||
+                tokens[cur - 1].type == TK_OPEN_PARENTHESES ||
+                tokens[cur - 1].type == TK_OPEN_BRACE ||
+                tokens[cur - 1].type == TK_OPEN_SQUARE) {
+                break;
+            }
+        }
+        int i = cur;
+        for (i = cur; i < cursor; i++) {
+            if (tokens[i].m_letters.size() != 1) break;
+            if (dot_font::LETTER_0 <= tokens[i].m_letters[0] && tokens[i].m_letters[0] <= dot_font::LETTER_9) continue;
+            if (tokens[i].m_letters[0] == dot_font::LETTER_PERIOD) continue;
+            break;
+        }
+        if (i != cur && i != cursor) cur = i;
+    }
+    return cur;
 }
 
 int move_cursor_horizontal(const std::vector<Token>& tokens, int& cursor, int dir) {
@@ -388,6 +457,20 @@ int insert_input(std::vector<Token>& tokens, int& cursor, const std::string& inp
 
     // here, the input must be special function ("sf_***")
     std::vector<Token> spfunc_tokens = make_special_function_tokens(input);
+
+    int cur = cursor - 1;
+    if (cur >= 0 && input == "sf_up" && tokens[cur].type == TK_CLOSE_BRACE) {
+        // if the cursor is on '}' of "\up{***}", move cursor left
+        int brace = 0;
+        for (; cur > 0; cur--) {
+            if (tokens[cur].type == TK_CLOSE_BRACE) brace++;
+            if (tokens[cur].type == TK_OPEN_BRACE) brace--;
+            if (brace == 0 && tokens[cur].type == TK_UP) {
+                cursor--;
+                return 0;
+            }
+        }
+    }
     if (cursor == 0 ||
         input == "sf_sqrt" ||
         input == "sf_sum" ||
@@ -398,6 +481,7 @@ int insert_input(std::vector<Token>& tokens, int& cursor, const std::string& inp
         input == "sf_defunc" ||
         input == "sf_cfunc" ||
         input == "sf_abs" ||
+        input == "sf_up" ||
         tokens[cursor - 1].m_math_str == "+" ||
         tokens[cursor - 1].m_math_str == "-" ||
         tokens[cursor - 1].m_math_str == "*" ||
@@ -412,62 +496,7 @@ int insert_input(std::vector<Token>& tokens, int& cursor, const std::string& inp
         cursor += 2;
         return 0;
     }
-
-    int cur = cursor - 1;
-    if (tokens[cur].type == TK_CLOSE_PARENTHESES) {
-        // if the cursor is on ')', then the "(***)" is included in the first argument.
-        int paren = 0;
-        int brace = 0;
-        for (; cur > 0; cur--) {
-            if (tokens[cur].type == TK_CLOSE_PARENTHESES) paren++;
-            if (tokens[cur].type == TK_OPEN_PARENTHESES) paren--;
-            if (tokens[cur].type == TK_CLOSE_BRACE) brace++;
-            if (tokens[cur].type == TK_OPEN_BRACE) brace--;
-            if (paren == 0) break;
-            if (brace == 0 && tokens[cur - 1].type == TK_OPEN_BRACE) break;
-        }
-    }
-    else if (tokens[cur].type == TK_CLOSE_BRACE) {
-        // if the cursor is on '}', then the "\***{***}{***}...{***}" is included in the first argument.
-        int brace = 0;
-        for (; cur > 0; cur--) {
-            if (tokens[cur].type == TK_CLOSE_BRACE) brace++;
-            if (tokens[cur].type == TK_OPEN_BRACE) brace--;
-            if (brace == 0 && tokens[cur].m_math_str.size() > 1 && tokens[cur].m_math_str[0] == '\\') break;
-        }
-    }
-    else if (tokens[cur].type == TK_CLOSE_SQUARE) {
-        // if the cursor is on ']', the the "\***[***][***]...[***]" is included in the first argument.
-        int square = 0;
-        for (; cur > 0; cur--) {
-            if (tokens[cur].type == TK_CLOSE_SQUARE) square++;
-            if (tokens[cur].type == TK_OPEN_SQUARE) square--;
-            if (square == 0 && tokens[cur].m_math_str.size() > 1 && tokens[cur].m_math_str[0] == '\\') break;
-        }
-    }
-    else {
-        for (cur = cursor - 1; cur > 0; cur--) {
-            if (cur == 0 ||
-                tokens[cur - 1].m_math_str == "+" ||
-                tokens[cur - 1].m_math_str == "-" ||
-                tokens[cur - 1].m_math_str == "*" ||
-                tokens[cur - 1].m_math_str == "/" ||
-                tokens[cur - 1].m_math_str[0] == '@' ||
-                tokens[cur - 1].type == TK_OPEN_PARENTHESES ||
-                tokens[cur - 1].type == TK_OPEN_BRACE ||
-                tokens[cur - 1].type == TK_OPEN_SQUARE) {
-                break;
-            }
-        }
-        int i = cur;
-        for (i = cur; i < cursor; i++) {
-            if (tokens[i].m_letters.size() != 1) break;
-            if (dot_font::LETTER_0 <= tokens[i].m_letters[0] && tokens[i].m_letters[0] <= dot_font::LETTER_9) continue;
-            if (tokens[i].m_letters[0] == dot_font::LETTER_PERIOD) continue;
-            break;
-        }
-        if (i != cur && i != cursor) cur = i;
-    }
+    cur = find_prev_term_start(tokens, cursor);
 
     tokens.insert(tokens.begin() + cursor, spfunc_tokens.begin() + 2, spfunc_tokens.end());
     tokens.insert(tokens.begin() + cur, spfunc_tokens.begin(), spfunc_tokens.begin() + 2);

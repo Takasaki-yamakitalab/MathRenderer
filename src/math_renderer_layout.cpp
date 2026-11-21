@@ -35,8 +35,7 @@ LayoutBox LayoutEngine::parse_expr(int& pos, int scale, bool stop_on_paretheses)
 }
 
 LayoutBox LayoutEngine::parse_elem(int& pos, int scale) {
-    Token& t = input[pos];
-    switch (t.type) {
+    switch (this->input[pos].type) {
         case TK_SYMBOL:
             return parse_symbol(pos, scale);
         case TK_OPEN_PARENTHESES:
@@ -163,18 +162,40 @@ LayoutBox LayoutEngine::parse_close_bracket(int& pos, int scale) {
 }
 
 LayoutBox LayoutEngine::parse_up(int& pos, int scale) {
+    int base_start = find_prev_term_start(this->input, pos);
+
+    LayoutBox base;
+    std::vector<Token> baseTok;
+    if (base_start == pos) {
+        SpecialObject obj;
+        obj.type = SPOBJ_EMPTY;
+        obj.x1 = 0;
+        obj.x2 = width_for_scale(scale);
+        obj.y1 = -ascent_for_symbol(0, scale);
+        obj.y2 = descent_for_symbol(0, scale);
+        base.spobj.push_back(obj);
+        base.width = width_for_scale(scale);
+        base.ascent = ascent_for_symbol(0, scale);
+        base.descent = descent_for_symbol(0, scale);
+    }
+    else {
+        baseTok.assign(input.begin() + base_start, input.begin() + pos);
+        base = LayoutEngine(baseTok).layout();
+        base.width = 0;
+    }
+
     LayoutBox head = parse_symbol(pos, scale);
-    LayoutBox base = parse_group(pos, scale);
     LayoutBox sup = parse_group(pos, SMALL_SCALE);
     int offsetY = base.ascent + sup.descent - SUPER_OFFSET;
-    sup.shift(base.width, -offsetY);
+    int offsetX = base.width + FRAC_SIDE_MARGIN * scale;
+    sup.shift(offsetX, -offsetY);
 
     LayoutBox result;
-    result.width = base.width + sup.width;
+    result.width = offsetX + sup.width;
     result.ascent = std::max(base.ascent, sup.ascent + offsetY);
     result.descent = base.descent;
     result.merge(head);
-    result.merge(base);
+    if (base.width != 0) result.merge(base);
     result.merge(sup);
     return result;
 }

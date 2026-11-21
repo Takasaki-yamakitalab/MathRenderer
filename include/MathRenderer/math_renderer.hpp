@@ -84,6 +84,7 @@ Token make_token(int type, const std::string& name, const std::vector<std::strin
 Token make_token(int type, const std::string& name, const std::string& letters);
 Token make_token(int type, const std::string& name);
 
+int find_prev_term_start(const std::vector<Token>& tokens, const int cursor);
 int move_cursor_horizontal(const std::vector<Token>& tokens, int& cursor, int dir);
 int insert_input(std::vector<Token>& tokens, int& cursor, const std::string& input);
 int process_delete_key(std::vector<Token>& tokens, int& cursor);
