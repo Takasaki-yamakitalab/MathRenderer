@@ -20,10 +20,9 @@ int make_math_str(const std::vector<Token>& tokens, int& index, std::string& str
         }
         if (tokens[index].type == TK_UP) {
             index += 2;  // skip "\up" and "{"
-            str += "((";
             make_math_str(tokens, index, str);
             index += 2;  // skip "}" and "{"
-            str += ")^(";
+            str += "^(";
             size_t size = str.size();
             make_math_str(tokens, index, str);
             index++;  // skip "}"
@@ -31,7 +30,7 @@ int make_math_str(const std::vector<Token>& tokens, int& index, std::string& str
                 // erase ")^("
                 str.erase(str.size() - 3);
             }
-            str += "))";
+            str += ")";
             continue;
         }
         if (tokens[index].type == TK_DOWN) {
