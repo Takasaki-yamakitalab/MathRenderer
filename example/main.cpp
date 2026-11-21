@@ -19,6 +19,9 @@ int main(void) {
     process_input(input, cursor, "b");
     process_input(input, cursor, "sf_up");
     process_input(input, cursor, "c");
+    process_input(input, cursor, "right");
+    process_input(input, cursor, "sf_up");
+    process_input(input, cursor, "d");
     // process_input(input, cursor, "sf_sqrt");
     // process_input(input, cursor, "sf_sqrt");
     // process_input(input, cursor, "right");

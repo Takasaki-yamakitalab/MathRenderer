@@ -29,16 +29,11 @@ int make_math_str(const std::vector<Token>& tokens, int& index, std::string& str
         }
         if (tokens[index].type == TK_DOWN) {
             index += 2;  // skip "\down" and "{"
-            make_math_str(tokens, index, str);
-            index += 2;  // skip "}" and "{"
-            str += "_";
-            size_t size = str.size();
-            make_math_str(tokens, index, str);
+            std::string buff;
+            make_math_str(tokens, index, buff);
             index++;  // skip "}"
-            if (size == str.size()) {
-                // erase '_'
-                str.erase(str.size() - 1);
-            }
+            if (buff.empty()) continue;
+            str += "_" + buff;
             continue;
         }
         if (tokens[index].type == TK_FRAC) {
@@ -342,15 +337,11 @@ std::vector<Token> make_tokens(std::string& math_str) {
     }
 
     if ((right = split_by_ope(left, "_")).size() != 0) {
-        std::vector<Token> ret = {
-            make_token(TK_DOWN, "\\down", ""),
-            make_token(TK_OPEN_BRACE, "{", "")};
-        std::vector<Token> temp = make_tokens(left);
-        ret.insert(ret.end(), temp.begin(), temp.end());
-        ret.push_back(make_token(TK_CLOSE_BRACE, "}", ""));
+        std::vector<Token> ret = make_tokens(left);
+        ret.push_back(make_token(TK_DOWN, "\\down", ""));
         ret.push_back(make_token(TK_OPEN_BRACE, "{", ""));
         right = rm_brackets(right);
-        temp = make_tokens(right);
+        std::vector<Token> temp = make_tokens(right);
         ret.insert(ret.end(), temp.begin(), temp.end());
         ret.push_back(make_token(TK_CLOSE_BRACE, "}", ""));
         return return_with_bracket(ret, need_bracket);
