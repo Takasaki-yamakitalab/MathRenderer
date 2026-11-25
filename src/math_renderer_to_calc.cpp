@@ -29,6 +29,8 @@ int make_math_str(const std::vector<Token>& tokens, int& index, std::string& str
         }
         if (tokens[index].type == TK_DOWN) {
             index += 2;  // skip "\down" and "{"
+            make_math_str(tokens, index, str);
+            index += 2;  // skip "}{"
             std::string buff;
             make_math_str(tokens, index, buff);
             index++;  // skip "}"

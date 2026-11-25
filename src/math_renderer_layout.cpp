@@ -201,29 +201,8 @@ LayoutBox LayoutEngine::parse_up(int& pos, int scale) {
 }
 
 LayoutBox LayoutEngine::parse_down(int& pos, int scale) {
-    int base_start = find_prev_term_start(this->input, pos);
-
-    LayoutBox base;
-    std::vector<Token> baseTok;
-    if (base_start == pos) {
-        SpecialObject obj;
-        obj.type = SPOBJ_EMPTY;
-        obj.x1 = 0;
-        obj.x2 = width_for_scale(scale);
-        obj.y1 = -ascent_for_symbol(0, scale);
-        obj.y2 = descent_for_symbol(0, scale);
-        base.spobj.push_back(obj);
-        base.width = width_for_scale(scale);
-        base.ascent = ascent_for_symbol(0, scale);
-        base.descent = descent_for_symbol(0, scale);
-    }
-    else {
-        baseTok.assign(input.begin() + base_start, input.begin() + pos);
-        base = LayoutEngine(baseTok).layout(scale);
-        base.width = 0;
-    }
-
     LayoutBox head = parse_symbol(pos, scale);
+    LayoutBox base = parse_group(pos, scale);
     LayoutBox sub = parse_group(pos, SMALL_SCALE);
     int offsetY = base.descent + sub.ascent - SUB_OFFSET;
     int offsetX = base.width + FRAC_SIDE_MARGIN * scale;
@@ -234,7 +213,7 @@ LayoutBox LayoutEngine::parse_down(int& pos, int scale) {
     result.ascent = base.ascent;
     result.descent = std::max(base.descent, sub.descent + offsetY);
     result.merge(head);
-    if (base.width != 0) result.merge(base);
+    result.merge(base);
     result.merge(sub);
     return result;
 }

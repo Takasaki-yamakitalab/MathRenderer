@@ -57,8 +57,10 @@ inline std::vector<Token> make_const_down_tokens(
     auto tk_sub = make_token(TK_SYMBOL, "", sub);
     tk_sub.can_be_pointed = false;
     return {
-        tk_base,
         make_token(TK_DOWN, "\\down"),
+        make_token(TK_OPEN_SQUARE, "["),
+        tk_base,
+        make_token(TK_CLOSE_SQUARE, "]"),
         make_token(TK_OPEN_SQUARE, "["),
         tk_sub,
         make_token(TK_CLOSE_SQUARE, "]")};
@@ -70,8 +72,10 @@ inline std::vector<Token> make_const_down_tokens(
     auto tk_sub = make_token(TK_SYMBOL, "", sub);
     tk_sub.can_be_pointed = false;
     return {
-        tk_base,
         make_token(TK_DOWN, "\\down"),
+        make_token(TK_OPEN_SQUARE, "["),
+        tk_base,
+        make_token(TK_CLOSE_SQUARE, "]"),
         make_token(TK_OPEN_SQUARE, "["),
         tk_sub,
         make_token(TK_CLOSE_SQUARE, "]")};
@@ -83,8 +87,10 @@ inline std::vector<Token> make_const_down_tokens(
     auto tk_sub = make_token(TK_SYMBOL, "", sub);
     tk_sub.can_be_pointed = false;
     return {
-        tk_base,
         make_token(TK_DOWN, "\\down"),
+        make_token(TK_OPEN_SQUARE, "["),
+        tk_base,
+        make_token(TK_CLOSE_SQUARE, "]"),
         make_token(TK_OPEN_SQUARE, "["),
         tk_sub,
         make_token(TK_CLOSE_SQUARE, "]")};
@@ -96,8 +102,10 @@ inline std::vector<Token> make_const_down_tokens(
     auto tk_sub = make_token(TK_SYMBOL, "", sub);
     tk_sub.can_be_pointed = false;
     return {
-        tk_base,
         make_token(TK_DOWN, "\\down"),
+        make_token(TK_OPEN_SQUARE, "["),
+        tk_base,
+        make_token(TK_CLOSE_SQUARE, "]"),
         make_token(TK_OPEN_SQUARE, "["),
         tk_sub,
         make_token(TK_CLOSE_SQUARE, "]")};
@@ -264,7 +272,7 @@ inline Token make_special_function_head_token(const std::string& input) {
 
 inline std::vector<Token> make_special_function_tokens(const std::string& input) {
     if (input.find("sf_") != 0) return {};
-    if (input == "sf_sqrt" || input == "sf_abs" || input == "sf_up" || input == "sf_down") {
+    if (input == "sf_sqrt" || input == "sf_abs" || input == "sf_up") {
         return {
             make_special_function_head_token(input),
             make_token(TK_OPEN_BRACE, "{", ""),
@@ -274,7 +282,8 @@ inline std::vector<Token> make_special_function_tokens(const std::string& input)
         input == "sf_perm" ||
         input == "sf_comb" ||
         input == "sf_log" ||
-        input == "sf_cfunc") {
+        input == "sf_cfunc" ||
+        input == "sf_down") {
         return {
             make_special_function_head_token(input),
             make_token(TK_OPEN_BRACE, "{", ""),
@@ -309,18 +318,18 @@ inline std::vector<Token> make_special_function_tokens(const std::string& input)
     return {};
 }
 
-int find_prev_term_start(const std::vector<Token>& tokens, const int cursor) {
+int find_prev_symbol_start(const std::vector<Token>& tokens, const int cursor) {
     if (cursor == 0) return 0;
     int cur = cursor - 1;
+    if (tokens[cur].type == TK_OPEN_PARENTHESES ||
+        tokens[cur].type == TK_OPEN_BRACE ||
+        tokens[cur].type == TK_OPEN_SQUARE) return cursor;
 
     if (tokens[cur].m_math_str == "+" ||
         tokens[cur].m_math_str == "-" ||
         tokens[cur].m_math_str == "*" ||
         tokens[cur].m_math_str == "/" ||
-        tokens[cur].m_math_str[0] == '@' ||
-        tokens[cur].type == TK_OPEN_PARENTHESES ||
-        tokens[cur].type == TK_OPEN_BRACE ||
-        tokens[cur].type == TK_OPEN_SQUARE) return cursor;
+        tokens[cur].m_math_str[0] == '@') return cur;
 
     if (tokens[cur].type == TK_CLOSE_PARENTHESES) {
         // if the cursor is on ')', then the "(***)" is included in the first argument.
@@ -376,6 +385,22 @@ int find_prev_term_start(const std::vector<Token>& tokens, const int cursor) {
         }
         if (i != cur && i != cursor) cur = i;
     }
+    return cur;
+}
+int find_prev_term_start(const std::vector<Token>& tokens, const int cursor) {
+    if (cursor == 0) return 0;
+    int cur = cursor - 1;
+
+    if (tokens[cur].m_math_str == "+" ||
+        tokens[cur].m_math_str == "-" ||
+        tokens[cur].m_math_str == "*" ||
+        tokens[cur].m_math_str == "/" ||
+        tokens[cur].m_math_str[0] == '@' ||
+        tokens[cur].type == TK_OPEN_PARENTHESES ||
+        tokens[cur].type == TK_OPEN_BRACE ||
+        tokens[cur].type == TK_OPEN_SQUARE) return cursor;
+
+    cur = find_prev_symbol_start(tokens, cursor);
     return cur;
 }
 
@@ -462,18 +487,6 @@ int insert_input(std::vector<Token>& tokens, int& cursor, const std::string& inp
             }
         }
     }
-    if (cur >= 0 && input == "sf_down" && tokens[cur].type == TK_CLOSE_BRACE) {
-        // if the cursor is on '}' of "\down{***}", move cursor left
-        int brace = 0;
-        for (; cur > 0; cur--) {
-            if (tokens[cur].type == TK_CLOSE_BRACE) brace++;
-            if (tokens[cur].type == TK_OPEN_BRACE) brace--;
-            if (brace == 0 && tokens[cur].type == TK_DOWN) {
-                cursor--;
-                return 0;
-            }
-        }
-    }
     if (cursor == 0 ||
         input == "sf_sqrt" ||
         input == "sf_sum" ||
@@ -485,7 +498,7 @@ int insert_input(std::vector<Token>& tokens, int& cursor, const std::string& inp
         input == "sf_cfunc" ||
         input == "sf_abs" ||
         input == "sf_up" ||
-        input == "sf_down" ||
+        // input == "sf_down" ||
         tokens[cursor - 1].m_math_str == "+" ||
         tokens[cursor - 1].m_math_str == "-" ||
         tokens[cursor - 1].m_math_str == "*" ||
