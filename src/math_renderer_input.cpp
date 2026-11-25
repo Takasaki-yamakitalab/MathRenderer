@@ -329,6 +329,11 @@ int find_prev_symbol_start(const std::vector<Token>& tokens, const int cursor) {
         tokens[cur].m_math_str == "-" ||
         tokens[cur].m_math_str == "*" ||
         tokens[cur].m_math_str == "/" ||
+        tokens[cur].m_math_str == ":=" ||
+        tokens[cur].m_math_str == "=:" ||
+        tokens[cur].m_math_str == "?" ||
+        tokens[cur].m_math_str == ":" ||
+        tokens[cur].m_math_str == "=" ||
         tokens[cur].m_math_str[0] == '@') return cur;
 
     if (tokens[cur].type == TK_CLOSE_PARENTHESES) {
@@ -369,6 +374,11 @@ int find_prev_symbol_start(const std::vector<Token>& tokens, const int cursor) {
                 tokens[cur - 1].m_math_str == "-" ||
                 tokens[cur - 1].m_math_str == "*" ||
                 tokens[cur - 1].m_math_str == "/" ||
+                tokens[cur - 1].m_math_str == ":=" ||
+                tokens[cur - 1].m_math_str == "=:" ||
+                tokens[cur - 1].m_math_str == "?" ||
+                tokens[cur - 1].m_math_str == ":" ||
+                tokens[cur - 1].m_math_str == "=" ||
                 tokens[cur - 1].m_math_str[0] == '@' ||
                 tokens[cur - 1].type == TK_OPEN_PARENTHESES ||
                 tokens[cur - 1].type == TK_OPEN_BRACE ||
@@ -395,6 +405,11 @@ int find_prev_term_start(const std::vector<Token>& tokens, const int cursor) {
         tokens[cur].m_math_str == "-" ||
         tokens[cur].m_math_str == "*" ||
         tokens[cur].m_math_str == "/" ||
+        tokens[cur].m_math_str == ":=" ||
+        tokens[cur].m_math_str == "=:" ||
+        tokens[cur].m_math_str == "?" ||
+        tokens[cur].m_math_str == ":" ||
+        tokens[cur].m_math_str == "=" ||
         tokens[cur].m_math_str[0] == '@' ||
         tokens[cur].type == TK_OPEN_PARENTHESES ||
         tokens[cur].type == TK_OPEN_BRACE ||
@@ -524,7 +539,54 @@ int insert_input(std::vector<Token>& tokens, int& cursor, const std::string& inp
 
 int process_delete_key(std::vector<Token>& tokens, int& cursor) {
     if (cursor == 0) return 0;
-    if (tokens[cursor - 1].type == TK_OPEN_BRACE) return 0;
+    if (tokens[cursor - 1].type == TK_OPEN_BRACE) {
+        int brace = 0;
+        auto it = tokens.begin() + cursor;
+        // erase '{' and '}' that located after the cursor
+        while (it != tokens.end()) {
+            if (it->type != TK_OPEN_BRACE && it->type != TK_CLOSE_BRACE) {
+                it++;
+                continue;
+            }
+            if (it->type == TK_OPEN_BRACE) brace++;
+            if (it->type == TK_CLOSE_BRACE) {
+                if (brace != 0) {
+                    brace--;
+                    it++;
+                    continue;
+                }
+                it = tokens.erase(it);  // erase '}'
+                // if the next token is not '{', exit the loop
+                if (it == tokens.end()) break;
+                if (it->type != TK_OPEN_BRACE) break;
+                it = tokens.erase(it);  // erase '{'
+            }
+        }
+        // erase '{' and '}' that located before the cursor
+        brace = 0;
+        int cnt = 0;
+        for (it = tokens.begin() + cursor - 1; it != tokens.begin(); it--) {
+            if (it->type == TK_CLOSE_BRACE) brace++;
+            if (it->type == TK_OPEN_BRACE) {
+                if (brace != 0) {
+                    brace--;
+                    continue;
+                }
+                it = tokens.erase(it); // erase '{'
+                cnt++;
+                // if the next token is not '}', exit the loop
+                if (it == tokens.begin()) break;
+                it--;
+                if (it->type != TK_CLOSE_BRACE) break;
+                it = tokens.erase(it); // erase '}'
+                cnt++;
+            }
+        }
+        if (brace != 0 || it->m_math_str[0] != '\\') return -1;
+        it = tokens.erase(it); cnt++;   // erase '\***'
+        cursor -= cnt;
+        return 0;
+    }
     if (tokens[cursor - 1].type == TK_CLOSE_BRACE) {
         int brace = 0;
         int cur;
