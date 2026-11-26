@@ -12,24 +12,9 @@ int main(void) {
     MathRenderer mr(400, 300);
 
     int cursor = 0;
-    //process_input(input, cursor, "sf_sum");
-    //process_input(input, cursor, "sf_frac");
-    process_input(input, cursor, "sf_sum");
-    // process_input(input, cursor, "x");
-    process_input(input, cursor, "right");
-    // process_input(input, cursor, "x");
-    process_input(input, cursor, "right");
-    // process_input(input, cursor, "1");
-    process_input(input, cursor, "right");
-    // process_input(input, cursor, "5");
-    process_input(input, cursor, "left");
-    // process_input(input, cursor, "left");
-    // process_input(input, cursor, "left");
-    // process_input(input, cursor, "sf_sqrt");
-    // process_input(input, cursor, "sf_sqrt");
-    // process_input(input, cursor, "right");
-    // process_input(input, cursor, "right");
-    process_input(input, cursor, "del");
+    process_input(input, cursor, "2");
+    process_input(input, cursor, "sf_sqrt");
+    process_input(input, cursor, "x");
 
     LayoutEngine le(input);
     LayoutBox box = le.layout();

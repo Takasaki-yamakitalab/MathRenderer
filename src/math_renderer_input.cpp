@@ -382,7 +382,10 @@ int find_prev_symbol_start(const std::vector<Token>& tokens, const int cursor) {
                 tokens[cur - 1].m_math_str[0] == '@' ||
                 tokens[cur - 1].type == TK_OPEN_PARENTHESES ||
                 tokens[cur - 1].type == TK_OPEN_BRACE ||
-                tokens[cur - 1].type == TK_OPEN_SQUARE) {
+                tokens[cur - 1].type == TK_OPEN_SQUARE ||
+                tokens[cur - 1].type == TK_CLOSE_PARENTHESES ||
+                tokens[cur - 1].type == TK_CLOSE_BRACE ||
+                tokens[cur - 1].type == TK_CLOSE_SQUARE) {
                 break;
             }
         }
@@ -416,6 +419,10 @@ int find_prev_term_start(const std::vector<Token>& tokens, const int cursor) {
         tokens[cur].type == TK_OPEN_SQUARE) return cursor;
 
     cur = find_prev_symbol_start(tokens, cursor);
+
+    if (tokens[cur].type == TK_DOWN) {
+        if (tokens[cur + 2].m_math_str[0] == '@') return cursor;
+    }
     return cur;
 }
 
