@@ -237,7 +237,9 @@ static std::vector<Token> make_tokens_from_input(const std::string& input) {
     if (input == "gt") return {make_token(TK_SYMBOL, ">")};
     if (input == "le") return {make_token(TK_SYMBOL, "<=")};
     if (input == "ge") return {make_token(TK_SYMBOL, ">=")};
-    if (input == "deg") return {make_token(TK_SYMBOL, "*(@arccos(-1)/180)", "deg")};
+    if (input == "radian") return {make_token(TK_SYMBOL, "*(~radian)", {"r", "a", "d"})};
+    if (input == "degree") return {make_token(TK_SYMBOL, "*(~degree)", "deg")};
+    if (input == "gradian") return {make_token(TK_SYMBOL, "*(~degree)", {"g", "o", "n"})};
 
     // greek letters
     for (int i = dot_font::LETTER_CAP_ALPHA; i <= dot_font::LETTER_OMEGA; i++) {
