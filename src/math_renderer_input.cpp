@@ -230,7 +230,7 @@ static std::vector<Token> make_tokens_from_input(const std::string& input) {
     if (input == "times") return {make_token(TK_SYMBOL, "*", "times")};
     if (input == "div") return {make_token(TK_SYMBOL, "/", "div")};
     if (input == "equal") return {make_token(TK_SYMBOL, "=")};
-    if (input == "percent") return {make_token(TK_SYMBOL, "*(100)", "%")};
+    if (input == "percent") return {make_token(TK_SYMBOL, "*(0.01)", "%")};
     if (input == "defeq") return {make_token(TK_SYMBOL, ":=")};
     if (input == "eqdef") return {make_token(TK_SYMBOL, "=:")};
     if (input == "lt") return {make_token(TK_SYMBOL, "<")};
