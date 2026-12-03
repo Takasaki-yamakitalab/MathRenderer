@@ -146,8 +146,8 @@ static std::vector<Token> make_tokens_from_input(const std::string& input) {
         // constants
 
         // mathematical constants
-        if (input == "const_mt_pi") return {make_token(TK_SYMBOL, "(@arccos(-1))", "pi")};
-        if (input == "const_mt_e") return {make_token(TK_SYMBOL, "(@exp(1))", "e")};
+        if (input == "const_mt_pi") return {make_token(TK_SYMBOL, "(3.141592653589793238462643383279502884)", "pi")};
+        if (input == "const_mt_e") return {make_token(TK_SYMBOL, "(2.718281828459045235360287471352)", "e")};
 
         // universal constants
         if (input == "const_uc_c_0") return make_const_down_tokens("(299792458)", "c", "0");
