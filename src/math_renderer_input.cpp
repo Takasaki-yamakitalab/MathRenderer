@@ -230,16 +230,16 @@ static std::vector<Token> make_tokens_from_input(const std::string& input) {
     if (input == "times") return {make_token(TK_SYMBOL, "*", "times")};
     if (input == "div") return {make_token(TK_SYMBOL, "/", "div")};
     if (input == "equal") return {make_token(TK_SYMBOL, "=")};
-    if (input == "percent") return {make_token(TK_SYMBOL, "*(0.01)", "%")};
+    if (input == "percent") return {make_token(TK_SYMBOL, "&(0.01)", "%")};
     if (input == "defeq") return {make_token(TK_SYMBOL, ":=")};
     if (input == "eqdef") return {make_token(TK_SYMBOL, "=:")};
     if (input == "lt") return {make_token(TK_SYMBOL, "<")};
     if (input == "gt") return {make_token(TK_SYMBOL, ">")};
     if (input == "le") return {make_token(TK_SYMBOL, "<=")};
     if (input == "ge") return {make_token(TK_SYMBOL, ">=")};
-    if (input == "radian") return {make_token(TK_SYMBOL, "*(~radian)", {"r", "a", "d"})};
-    if (input == "degree") return {make_token(TK_SYMBOL, "*(~degree)", "deg")};
-    if (input == "gradian") return {make_token(TK_SYMBOL, "*(~degree)", {"g", "o", "n"})};
+    if (input == "radian") return {make_token(TK_SYMBOL, "&(~radian)", {"r", "a", "d"})};
+    if (input == "degree") return {make_token(TK_SYMBOL, "&(~degree)", "deg")};
+    if (input == "gradian") return {make_token(TK_SYMBOL, "&(~degree)", {"g", "o", "n"})};
 
     // greek letters
     for (int i = dot_font::LETTER_CAP_ALPHA; i <= dot_font::LETTER_OMEGA; i++) {
